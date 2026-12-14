@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>7leads Proxy Checker</title>
+<style>
+:root {
+  --bg: #0f1117;
+  --surface: #1a1d27;
+  --surface-2: #242837;
+  --border: #2e3345;
+  --text: #e4e6ef;
+  --text-2: #8b8fa3;
+  --accent: #6366f1;
+  --green: #22c55e;
+  --yellow: #eab308;
+  --orange: #f97316;
+  --red: #ef4444;
+  --lime: #84cc16;
+  --font: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg: #f8f9fc; --surface: #fff; --surface-2: #f1f3f8;
+    --border: #e2e5ef; --text: #1a1d27; --text-2: #6b7085;
+    color-scheme: light;
+  }
+}
+:root[data-theme="light"] {
+  --bg: #f8f9fc; --surface: #fff; --surface-2: #f1f3f8;
+  --border: #e2e5ef; --text: #1a1d27; --text-2: #6b7085;
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --bg: #0f1117; --surface: #1a1d27; --surface-2: #242837;
+  --border: #2e3345; --text: #e4e6ef; --text-2: #8b8fa3;
+  color-scheme: dark;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.5;
+  padding: 24px;
+  min-height: 100vh;
+}
+.wrap { max-width: 1200px; margin: 0 auto; }
+h1 { font-size: 20px; font-weight: 600; margin-bottom: 20px; display: flex; align-items: center; gap: 12px; }
+h1 .badge { font-size: 11px; font-weight: 500; padding: 3px 8px; border-radius: 4px; background: var(--surface-2); color: var(--text-2); }
+
+/* upload bar */
+.upload-bar {
+  display: flex; align-items: center; gap: 12px;
+  margin-bottom: 20px; padding: 14px 18px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+}
+.upload-bar label {
+  padding: 7px 16px; border-radius: 6px;
+  background: var(--accent); color: #fff;
+  font-size: 13px; font-weight: 500; cursor: pointer;
+}
+.upload-bar label:hover { opacity: .9; }
+.upload-bar .filename { font-size: 13px; color: var(--text-2); }
+
+/* stats */
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-bottom: 20px; }
+.stat { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 14px; }
+.stat-v { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.stat-l { font-size: 11px; color: var(--text-2); margin-top: 2px; }
+
+/* filters */
+.filters { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; align-items: center; }
+.fbtn {
+  padding: 6px 14px; border-radius: 6px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--text-2); font-size: 13px;
+  cursor: pointer; font-family: var(--font); transition: all .15s;
+}
+.fbtn:hover { border-color: var(--accent); color: var(--text); }
+.fbtn.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+/* table */
+.tbl-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+thead th {
+  text-align: left; padding: 10px 12px; font-size: 11px; font-weight: 600;
+  text-transform: uppercase; letter-spacing: .5px; color: var(--text-2);
+  border-bottom: 1px solid var(--border); cursor: pointer; user-select: none; white-space: nowrap;
+}
+thead th:hover { color: var(--text); }
+thead th.no-sort { cursor: default; }
+tbody td { padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+tbody tr:hover { background: var(--surface-2); }
+tbody tr.checked-row { background: rgba(99,102,241,.08); }
+.cb { width: 16px; height: 16px; accent-color: var(--accent); cursor: pointer; }
+
+.grade {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 28px; height: 28px; border-radius: 6px; font-weight: 700; font-size: 14px; color: #fff;
+}
+.grade-A { background: var(--green); }
+.grade-B { background: var(--lime); }
+.grade-C { background: var(--yellow); color: #000; }
+.grade-D { background: var(--orange); }
+.grade-F { background: var(--red); }
+
+.pill { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 500; }
+.pill-ok { background: rgba(34,197,94,.15); color: var(--green); }
+.pill-bad { background: rgba(239,68,68,.15); color: var(--red); }
+.pill-na { background: var(--surface-2); color: var(--text-2); }
+
+.bar { width: 56px; height: 6px; background: var(--surface-2); border-radius: 3px; overflow: hidden; display: inline-block; vertical-align: middle; margin-right: 6px; }
+.bar-fill { height: 100%; border-radius: 3px; }
+
+/* selection panel */
+.sel-panel {
+  margin-top: 24px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 16px;
+}
+.sel-panel h2 { font-size: 14px; font-weight: 600; margin-bottom: 8px; display: flex; align-items: center; gap: 10px; }
+.sel-panel h2 .cnt { font-size: 12px; font-weight: 500; color: var(--text-2); }
+.sel-area {
+  width: 100%; min-height: 60px; max-height: 200px; overflow-y: auto;
+  background: var(--surface-2); border: 1px solid var(--border); border-radius: 6px;
+  padding: 10px 14px; font-size: 12px; font-family: 'SF Mono', 'Fira Code', monospace;
+  color: var(--text-2); line-height: 1.7; white-space: pre-wrap; word-break: break-all;
+}
+.cpbtn {
+  margin-top: 10px; padding: 6px 16px; border-radius: 6px; border: 1px solid var(--border);
+  background: var(--surface-2); color: var(--text); font-size: 12px; cursor: pointer; font-family: var(--font);
+}
+.cpbtn:hover { border-color: var(--accent); }
+
+.empty-msg { text-align: center; padding: 60px 20px; color: var(--text-2); font-size: 14px; }
+.hidden { display: none !important; }
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+<div class="wrap">
+  <h1>7leads Proxy Checker <span class="badge" id="ts"></span></h1>
+
+  <div class="upload-bar">
+    <label for="fi">Load results.json</label>
+    <input type="file" id="fi" accept=".json" style="display:none">
+    <span class="filename" id="fname">no file loaded</span>
+  </div>
+
+  <div id="dash" class="hidden">
+    <div class="stats">
+      <div class="stat"><div class="stat-v" id="st">0</div><div class="stat-l">Proxies</div></div>
+      <div class="stat"><div class="stat-v" style="color:var(--green)" id="sa">0</div><div class="stat-l">Alive</div></div>
+      <div class="stat"><div class="stat-v" id="ss">0</div><div class="stat-l">Avg Score</div></div>
+      <div class="stat"><div class="stat-v" style="color:var(--red)" id="sr">0</div><div class="stat-l">Return</div></div>
+    </div>
+
+    <div class="filters">
+      <button class="fbtn on" data-f="all">All</button>
+      <button class="fbtn" data-f="A">A</button>
+      <button class="fbtn" data-f="B">B</button>
+      <button class="fbtn" data-f="C">C</button>
+      <button class="fbtn" data-f="D">D</button>
+      <button class="fbtn" data-f="F">F</button>
+      <button class="fbtn" data-f="return" style="color:var(--red)">Return</button>
+    </div>
+
+    <div class="tbl-wrap">
+    <table>
+      <thead><tr>
+        <th class="no-sort"><input type="checkbox" class="cb" id="chk-all" title="Select all visible"></th>
+        <th data-s="grade">Grade</th>
+        <th data-s="score">Score</th>
+        <th data-s="proxy">Proxy</th>
+        <th data-s="country">GEO</th>
+        <th data-s="latency_ms">Latency</th>
+        <th data-s="is_proxy">Detection</th>
+        <th data-s="speed_kbps">Speed</th>
+        <th data-s="risk">Blacklist</th>
+        <th data-s="fb_accessible">FB</th>
+        <th data-s="dolphin">Dolphin</th>
+      </tr></thead>
+      <tbody id="tb"></tbody>
+    </table>
+    </div>
+
+    <div class="sel-panel">
+      <h2>Selection <span class="cnt" id="sel-cnt">0 selected</span></h2>
+      <div class="sel-area" id="sel-area"></div>
+      <button class="cpbtn" id="cp-sel">Copy</button>
+    </div>
+  </div>
+
+  <div id="empty-state" class="empty-msg">Load a results.json file to see the report</div>
+</div>
+
+<script>
+let DATA = [];
+let checked = new Set();
+let filter = 'all';
+let sortKey = 'score';
+let sortAsc = false;
+
+const $ = s => document.querySelector(s);
+const $$ = s => document.querySelectorAll(s);
+
+function gradeH(g) { return `<span class="grade grade-${g}">${g}</span>`; }
+function barH(s, g) {
+  const c = {A:'var(--green)',B:'var(--lime)',C:'var(--yellow)',D:'var(--orange)',F:'var(--red)'};
+  return `<span class="bar"><span class="bar-fill" style="width:${s}%;background:${c[g]||'var(--text-2)'}"></span></span>${s}`;
+}
+function pill(ok, t) {
+  if (ok === null || ok === undefined) return `<span class="pill pill-na">n/a</span>`;
+  return `<span class="pill ${ok?'pill-ok':'pill-bad'}">${t}</span>`;
+}
+
+function visibleRows() {
+  let rows = [...DATA];
+  if (filter === 'return') rows = rows.filter(r => r.grade === 'D' || r.grade === 'F');
+  else if (filter !== 'all') rows = rows.filter(r => r.grade === filter);
+
+  rows.sort((a, b) => {
+    let va = a[sortKey] ?? '', vb = b[sortKey] ?? '';
+    if (sortKey === 'risk') { va = a.blacklist?.risk ?? 999; vb = b.blacklist?.risk ?? 999; }
+    if (sortKey === 'dolphin') { va = a.dolphin?.alive===true?1:a.dolphin?.alive===false?0:-1; vb = b.dolphin?.alive===true?1:b.dolphin?.alive===false?0:-1; }
+    if (typeof va === 'number' && typeof vb === 'number') return sortAsc ? va-vb : vb-va;
+    return sortAsc ? String(va).localeCompare(String(vb)) : String(vb).localeCompare(String(va));
+  });
+  return rows;
+}
+
+function renderTable() {
+  const rows = visibleRows();
+  const tb = $('#tb');
+  tb.innerHTML = rows.map((r, i) => {
+    const idx = DATA.indexOf(r);
+    const isChk = checked.has(idx);
+    const lat = r.latency_ms ? `${r.latency_ms}ms` : '—';
+    const det = r.alive ? (r.is_proxy===false ? pill(true,'Clean') : pill(false,'Detected')) : pill(null,'n/a');
+    const spd = r.speed_kbps ? `${r.speed_kbps} KB/s` : '—';
+    const bl = r.blacklist?.risk!=null ? (r.blacklist.risk<=33?pill(true,r.blacklist.risk+'%'):pill(false,r.blacklist.risk+'%')) : pill(null,'n/a');
+    const fb = r.alive ? pill(r.fb_accessible, r.fb_accessible?'OK':'Block') : pill(null,'n/a');
+    const dl = r.dolphin?.alive===true?pill(true,'OK'):r.dolphin?.alive===false?pill(false,'Fail'):pill(null,r.dolphin?.status?.substring(0,8)||'skip');
+    const geo = r.country ? `${r.country} ${r.city||''}` : '—';
+    return `<tr class="${isChk?'checked-row':''}">
+      <td><input type="checkbox" class="cb row-cb" data-idx="${idx}" ${isChk?'checked':''}></td>
+      <td>${gradeH(r.grade)}</td>
+      <td>${barH(r.score, r.grade)}</td>
+      <td style="font-family:monospace;font-size:12px">${r.proxy||'—'}</td>
+      <td>${geo}</td>
+      <td>${lat}</td>
+      <td>${det}</td>
+      <td>${spd}</td>
+      <td>${bl}</td>
+      <td>${fb}</td>
+      <td>${dl}</td>
+    </tr>`;
+  }).join('');
+
+  // checkbox listeners
+  $$('.row-cb').forEach(cb => {
+    cb.addEventListener('change', () => {
+      const idx = parseInt(cb.dataset.idx);
+      if (cb.checked) checked.add(idx); else checked.delete(idx);
+      cb.closest('tr').classList.toggle('checked-row', cb.checked);
+      renderSelection();
+    });
+  });
+
+  // "select all" header checkbox
+  const allCb = $('#chk-all');
+  const visIdxs = rows.map(r => DATA.indexOf(r));
+  allCb.checked = visIdxs.length > 0 && visIdxs.every(i => checked.has(i));
+  allCb.indeterminate = !allCb.checked && visIdxs.some(i => checked.has(i));
+
+  renderSelection();
+}
+
+function renderSelection() {
+  let selected;
+  if (checked.size > 0) {
+    selected = [...checked].map(i => DATA[i]).filter(Boolean);
+  } else {
+    selected = visibleRows();
+  }
+
+  const area = $('#sel-area');
+  const lines = selected.map(r => {
+    let line = `${r.proxy}  ${r.grade} ${r.score}/100`;
+    if (!r.alive) line += '  [DEAD]';
+    if (r.is_proxy) line += '  [DETECTED]';
+    if (r.blacklist?.risk > 33) line += `  [RISK:${r.blacklist.risk}%]`;
+    return line;
+  });
+  area.textContent = lines.join('\n');
+  $('#sel-cnt').textContent = `${selected.length} selected`;
+}
+
+function updateStats() {
+  $('#st').textContent = DATA.length;
+  $('#sa').textContent = DATA.filter(r => r.alive).length;
+  $('#ss').textContent = DATA.length ? Math.round(DATA.reduce((s,r)=>s+(r.score||0),0)/DATA.length) : 0;
+  $('#sr').textContent = DATA.filter(r => r.grade==='D'||r.grade==='F').length;
+}
+
+// file upload
+$('#fi').addEventListener('change', function() {
+  if (!this.files[0]) return;
+  const file = this.files[0];
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      DATA = JSON.parse(reader.result);
+      if (!Array.isArray(DATA)) throw 0;
+      checked.clear();
+      $('#fname').textContent = file.name + ` (${DATA.length} proxies)`;
+      $('#ts').textContent = new Date().toLocaleString('ru');
+      $('#empty-state').classList.add('hidden');
+      $('#dash').classList.remove('hidden');
+      updateStats();
+      renderTable();
+    } catch(e) { $('#fname').textContent = 'Invalid JSON'; }
+  };
+  reader.readAsText(file);
+});
+
+// drag-drop on upload bar
+const bar = document.querySelector('.upload-bar');
+bar.addEventListener('dragover', e => { e.preventDefault(); bar.style.borderColor = 'var(--accent)'; });
+bar.addEventListener('dragleave', () => { bar.style.borderColor = ''; });
+bar.addEventListener('drop', e => {
+  e.preventDefault();
+  bar.style.borderColor = '';
+  if (e.dataTransfer.files[0]) {
+    const dt = new DataTransfer();
+    dt.items.add(e.dataTransfer.files[0]);
+    $('#fi').files = dt.files;
+    $('#fi').dispatchEvent(new Event('change'));
+  }
+});
+
+// filters
+$$('.fbtn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    $$('.fbtn').forEach(b => b.classList.remove('on'));
+    btn.classList.add('on');
+    filter = btn.dataset.f;
+    checked.clear();
+    renderTable();
+  });
+});
+
+// sort
+$$('thead th[data-s]').forEach(th => {
+  th.addEventListener('click', () => {
+    const k = th.dataset.s;
+    if (sortKey === k) sortAsc = !sortAsc;
+    else { sortKey = k; sortAsc = k === 'score' ? false : true; }
+    renderTable();
+  });
+});
+
+// select-all checkbox
+$('#chk-all').addEventListener('change', function() {
+  const rows = visibleRows();
+  rows.forEach(r => {
+    const idx = DATA.indexOf(r);
+    if (this.checked) checked.add(idx); else checked.delete(idx);
+  });
+  renderTable();
+});
+
+// copy selection
+$('#cp-sel').addEventListener('click', () => {
+  const text = $('#sel-area').textContent;
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = $('#cp-sel');
+    btn.textContent = 'Copied';
+    setTimeout(() => btn.textContent = 'Copy', 1500);
+  }).catch(() => {});
+});
+</script>
+</body>
+</html>
